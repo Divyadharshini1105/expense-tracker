@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CashFlow Expense Tracker</title>
+
+<style>
+
+/* ---------- THEME COLORS ---------- */
+:root{
+    --bg:#0b0b0f;
+    --card:#1a1a22;
+    --text:white;
+    --input:#111;
+}
+
+.light{
+    --bg:#f4f6fb;
+    --card:white;
+    --text:#111;
+    --input:#eee;
+}
+
+/* ---------- GLOBAL ---------- */
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial, sans-serif;
+}
+
+body{
+background:var(--bg);
+color:var(--text);
+padding:30px;
+transition:0.4s;
+}
+
+/* ---------- HEADER ---------- */
+.header{
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:25px;
+}
+
+.logo{
+font-size:22px;
+font-weight:bold;
+}
+
+.subtitle{
+font-size:13px;
+opacity:0.7;
+}
+
+/* THEME BUTTON */
+.theme-btn{
+cursor:pointer;
+font-size:22px;
+transition:0.3s;
+}
+
+.theme-btn:hover{
+transform:rotate(20deg) scale(1.2);
+}
+
+/* ---------- CARD ---------- */
+.card{
+border-radius:15px;
+padding:25px;
+background:var(--card);
+margin-bottom:20px;
+transition:0.35s ease;
+animation:fadeUp 0.6s ease;
+}
+
+.card:hover{
+transform:translateY(-6px);
+box-shadow:0 10px 25px rgba(0,0,0,0.2);
+}
+
+/* TOTAL */
+.total{
+background:linear-gradient(90deg,#1b1036,#3a1d6d);
+font-size:30px;
+font-weight:bold;
+}
+
+/* ---------- STATS ---------- */
+.stats{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:20px;
+}
+
+.income{
+background:linear-gradient(90deg,#062e21,#0f5132);
+}
+
+.expense{
+background:linear-gradient(90deg,#3a0b13,#7a1023);
+}
+
+/* ---------- GRID ---------- */
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:25px;
+}
+
+/* ---------- INPUT ---------- */
+input,select{
+width:100%;
+padding:12px;
+margin-top:10px;
+margin-bottom:15px;
+border-radius:8px;
+border:none;
+background:var(--input);
+color:var(--text);
+}
+
+button{
+width:100%;
+padding:12px;
+border:none;
+border-radius:8px;
+background:#6c3cff;
+color:white;
+font-weight:bold;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+background:#7d50ff;
+transform:scale(1.05);
+}
+
+/* ---------- TRANSACTION ---------- */
+.transaction{
+background:var(--input);
+padding:12px;
+border-radius:8px;
+margin-top:10px;
+display:flex;
+justify-content:space-between;
+animation:slideIn 0.4s ease;
+}
+
+.green{color:#10b981;}
+.red{color:#ef4444;}
+
+/* ---------- ANIMATIONS ---------- */
+@keyframes fadeUp{
+from{opacity:0; transform:translateY(20px);}
+to{opacity:1; transform:translateY(0);}
+}
+
+@keyframes slideIn{
+from{opacity:0; transform:translateX(40px);}
+to{opacity:1; transform:translateX(0);}
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="header">
+    <div>
+        <div class="logo">💰 CashFlow</div>
+        <div class="subtitle">Expense Tracker</div>
+    </div>
+
+    <!-- MOON / SUN BUTTON -->
+    <div class="theme-btn" onclick="toggleTheme()" id="themeIcon">🌙</div>
+</div>
+
+<!-- TOTAL -->
+<div class="card total">
+Total Balance<br>
+$<span id="balance">0.00</span>
+</div>
+
+<!-- STATS -->
+<div class="stats">
+<div class="card income">
+Income<br>
+$<span id="income">0.00</span>
+</div>
+
+<div class="card expense">
+Expenses<br>
+$<span id="expense">0.00</span>
+</div>
+
+<div class="card">
+Savings Rate<br>
+<span id="savings">0%</span>
+</div>
+</div>
+
+<!-- FORM + HISTORY -->
+<div class="grid">
+
+<div class="card">
+<h3>Add Transaction</h3>
+
+<input id="name" placeholder="Transaction name">
+<input id="amount" type="number" placeholder="Amount">
+
+<select id="type">
+<option value="income">Income</option>
+<option value="expense">Expense</option>
+</select>
+
+<button onclick="addTransaction()">Add Transaction</button>
+</div>
+
+<div class="card">
+<h3>Transaction History</h3>
+<div id="history"></div>
+</div>
+
+</div>
+
+<script>
+
+/* ---------- THEME ---------- */
+const body = document.body;
+const icon = document.getElementById("themeIcon");
+
+if(localStorage.getItem("theme")==="light"){
+body.classList.add("light");
+icon.textContent="☀️";
+}
+
+function toggleTheme(){
+body.classList.toggle("light");
+
+if(body.classList.contains("light")){
+icon.textContent="☀️";
+localStorage.setItem("theme","light");
+}else{
+icon.textContent="🌙";
+localStorage.setItem("theme","dark");
+}
+}
+
+/* ---------- DATA ---------- */
+let income=0;
+let expense=0;
+
+/* ---------- ADD TRANSACTION ---------- */
+function addTransaction(){
+
+const name=document.getElementById("name").value;
+const amount=parseFloat(document.getElementById("amount").value);
+const type=document.getElementById("type").value;
+
+if(!name||!amount) return;
+
+if(type==="income") income+=amount;
+else expense+=amount;
+
+updateUI();
+addHistory(name,amount,type);
+
+document.getElementById("name").value="";
+document.getElementById("amount").value="";
+}
+
+/* ---------- UPDATE UI ---------- */
+function updateUI(){
+
+const balance=income-expense;
+
+document.getElementById("income").innerText=income.toFixed(2);
+document.getElementById("expense").innerText=expense.toFixed(2);
+document.getElementById("balance").innerText=balance.toFixed(2);
+
+let savings=income?((balance/income)*100).toFixed(0):0;
+document.getElementById("savings").innerText=savings+"%";
+}
+
+/* ---------- HISTORY ---------- */
+function addHistory(name,amount,type){
+
+const div=document.createElement("div");
+div.classList.add("transaction");
+
+const color=type==="income"?"green":"red";
+
+div.innerHTML=`
+<span>${name}</span>
+<span class="${color}">
+${type==="income"?"+":"-"}$${amount}
+</span>
+`;
+
+document.getElementById("history").prepend(div);
+}
+
+</script>
+</body>
+</html>
